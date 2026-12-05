@@ -1,0 +1,119 @@
+							Part 3 : The index Clinic 
+
+8/
+ After creating the index ix_status on the status column, the optimizer changed its access path and chose this index to execute W2.
+The estimated number of examined rows decreased from 1,193,926 to 596,963, approximately a 50% reduction.
+The index creation took 9.125 seconds.
+However, after applying the timing protocol, the execution times were:
+Run 1: 11.375 seconds
+Run 2: 12.032 seconds
+Run 3: 12.796 seconds
+The median execution time is therefore 12.032 seconds, compared with 1.937 seconds before creating the index.
+Despite reducing the estimated number of examined rows, the index made the query approximately 6.21 times slower.
+To sum up, indexes are design choices, not reflexes. Creating an index does not mean it is beneficial for the query's time execution.
+
+
+
+9/  
+
+i/
+This can be explained by :
+A large number of reservations are 'completed' (622049) 
+
+Approved	218070
+Cancelled	120193
+Completed	622049
+Pending		120284
+Rejected	119404
+
+Consequently, MySQL must retrieve many corresponding rows from the table to evaluate the date condition and calculate the average duration. These accesses can be more expensive than reading the table sequentially through a full table scan.
+
+ii/ We have two indexes:
+- The primary index on resId, which is the clustered index.
+- The secondary index ix_status , which is unclustered.
+
+For each matching entry found in ix_status, InnoDB may perform an additional lookup in the clustered index using the corresponding resId to retrieve the complete record.
+
+Since the records are not necessarily stored on consecutive data pages, these lookups can access scattered pages. Therefore, the resulting I/O pattern is potentially random rather than sequential.
+
+According to the last week session (25/11/26), we have seen that on HDD (Hard disk drive), random access can be much slower than a sequential access due to the architecture of them (HDD).
+
+iii/ Ignoring the index ix_status, the query's time execution is 5.859s which is smaller than the median (12.032s).
+ANALYZE TABLE didn't change the optimizer's choice since it uses again the index  ix_status.
+So , ANALYZE TABLE does not change the execution plan.
+
+Conclusion : DROP ix_status ! 
+
+
+
+10/ 
+
+CREATE INDEX index1 ON Reservation(status,plannedStart);   T(build) = 12.781s
+After running the query, it takes 1.110s and the examining rows reduce to 50722.
+The timing protocol of W2 : 1.11O   0.812   0.984  (seconds) so the median is 0.984 which is less than the median obtained in the second part (good news)
+
+CREATE INDEX index2 ON Reservation(plannedStart,status);   T(build) = 11.156s
+After running the query, it takes 0.587s and the examining rows is 91644;
+The timing protocol of W2 : 0.587  0.922  0.875 (seconds) so the median is 0.875s
+
+Surprisingly, the second index achieved a lower execution time despite examining more estimated rows. Therefore, examining fewer rows does not imply faster. MySQL used a range scan on plannedStart and Index Condition Pushdown to filter status. Therefore, in our experiment, (plannedStart, status) was the faster candidate for W2. This illustrates that the general rule of placing equality columns before range columns is a useful guideline, not an absolute guarantee of optimal performance.
+
+
+11/
+
+After creating the covering index, the Extra column in EXPLAIN displays "Using where; Using index". This means that MySQL can execute the query using only the secondary index, without accessing the clustered index to retrieve the complete records.
+Previously, with the non-covering indexes, MySQL needed to retrieve the missing column, plannedEnd, from the clustered index to calculate the average duration. By including plannedEnd in the covering index, these additional clustered-index lookups are avoided.
+
+With this index, the median of the query's time execution is 0.125s
+
+From Part 2, we already have T(Baseline) = 1.937s
+
+So TotalSpeedUp = 1.937/0.109 =  17,7706
+
+So the query is approximately 11.26 times faster than the original W2 query in Part 2.
+
+
+12/ 
+
+In part 1, we obtained that the physical size of Reservation is 204 MB.
+I get now that the size of the buffer pool in bytes is 134217728 which is equivalent to 128MB.
+So the reservation tablespace can not fit entirely in the buffer pool.
+
+PRIMARY		98
+approverPid	29
+ix_cover	37
+madeByPid	27
+projectCode	40
+
+Therefore, the buffer pool can not hold all the indexes simultaneously since we have : 
+Buffer pool: 128 MB
+Total index size: 231 MB
+Reservation tablespace: 204 MB
+
+After restarting MySQL, the initial buffer pool count is 0 pages for ix_cover.
+Running W2 takes 0.141s
+Now, ix_cover uses 49 pages in the buffer pool (cold)
+Running W2 twice : 0.094s  0.109s
+
+The cold execution reads its pages from the disk. The warm executions read their pages from the buffer pool (in RAM).
+The size of the index is 37MB, but it uses only 49*16 = 784KB = 0.77MB. The reason is that the query 2 does not need to scan the entire index since it's based on all the columns of the predicate, so it can only locate the relevant rows with status = completed and plannedStart in that range.
+
+According to the Week 10 lecture, one random access on a magnetic disk takes approximately 2 ms, whereas reading 1 MB sequentially takes approximately 825 µs. Random access is expensive because it involves seek time and rotational delay. Consequently, the cold execution would likely become slower on an HDD, especially if the required index pages were scattered across the disk.
+
+
+13/ 
+
+Timing protocol for W3 : 0.406  0.875  1.156  (seconds). So the median here is 0.875s which is smaller that the one obtained in part 2 which is 3.656s.
+From the EXPLAIN output, we observe that MySQL uses the index ix_cover on the Reservation table, which is the driving table of the join. The access type is range, with an estimated 53,936 rows.
+This shows that the covering index originally designed for W2 is also advantageous fpr W3. W3 can use the index to locate reservations satisfying the conditions on status and plannedStart. Furthermore, since the index covers the required Reservation columns, MySQL can retrieve them directly from the index without accessing the clustered index.
+
+
+14/ 
+
+The EXPLAIN output of W4 shows that MySQL uses a materialization strategy for the nested IN subquery. The subquery is evaluated first, and its result is stored temporarily with an automatically created distinct index (<auto_distinct_key>).
+
+Therefore, MySQL does not execute the nested subqueries independently for every laboratory. Instead, it optimizes the query using materialization, which is a semijoin related optimization strategy.
+
+
+
+

@@ -1,0 +1,129 @@
+mysql> SELECT @@autocommit , @@transaction_isolation ;
++--------------+-------------------------+
+| @@autocommit | @@transaction_isolation |
++--------------+-------------------------+
+|            1 | REPEATABLE-READ         |
++--------------+-------------------------+
+1 row in set (0.00 sec)
+
+mysql> START TRANSACTION;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> INSERT INTO Reservation (resId, submissionTS, plannedStart, plannedEnd, purpose, status, madeByPid, projectCode, approverPid) VALUES (9, CURRENT_TIMESTAMP, '2026-12-15 09:00:00', '2026-12-17 18:00:00', 'Benchmark runs', 'Pending', 2, 'P1', NULL);
+Query OK, 1 row affected (0.01 sec)
+
+mysql> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U3');
+Query OK, 1 row affected (0.00 sec)
+
+mysql> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U99');
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`lab9`.`reserves`, CONSTRAINT `reserves_ibfk_2` FOREIGN KEY (`serialNo`) REFERENCES `equipmentunit` (`serialNo`))
+mysql> SELECT COUNT(*) FROM Reservation WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        1 |
++----------+
+1 row in set (0.02 sec)
+
+mysql> SELECT COUNT(*) FROM Reserves WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        1 |
++----------+
+1 row in set (0.02 sec)
+
+mysql> ROLLBACK;
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> SELECT COUNT(*) FROM Reservation WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        0 |
++----------+
+1 row in set (0.00 sec)
+
+mysql> SELECT COUNT(*) FROM Reserves WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        0 |
++----------+
+1 row in set (0.00 sec)
+
+mysql> START TRANSACTION;
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> INSERT INTO Reservation (resId, submissionTS, plannedStart, plannedEnd, purpose, status, madeByPid, projectCode, approverPid) VALUES (9, CURRENT_TIMESTAMP, '2026-12-15 09:00:00', '2026-12-17 18:00:00', 'Benchmark runs', 'Pending', 2, 'P1', NULL);
+Query OK, 1 row affected (0.02 sec)
+
+mysql> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U3');
+Query OK, 1 row affected (0.00 sec)
+
+mysql> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U7');
+Query OK, 1 row affected (0.00 sec)
+
+mysql> COMMIT;
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> SELECT COUNT (*) FROM Reservation WHERE resId = 9;
+ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '*) FROM Reservation WHERE resId = 9' at line 1
+mysql> SELECT COUNT(*) FROM Reservation WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        1 |
++----------+
+1 row in set (0.01 sec)
+
+mysql> SELECT COUNT(*) FROM Reserves WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        2 |
++----------+
+1 row in set (0.00 sec)
+
+mysql> SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          25.00 |
++----------------+
+1 row in set (0.01 sec)
+
+mysql> START TRANSACTION;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> INSERT INTO Consumes (resId, labId, consId, quantityUsed) VALUES (6, 1, 1, 5.00);
+Query OK, 1 row affected (0.03 sec)
+
+mysql> SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          20.00 |
++----------------+
+1 row in set (0.00 sec)
+
+mysql> ROLLBACK;
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          25.00 |
++----------------+
+1 row in set (0.00 sec)
+
+mysql> SELECT COUNT(*) FROM Consumes WHERE resId = 6 AND labId = 1 AND consId = 1;
++----------+
+| COUNT(*) |
++----------+
+|        0 |
++----------+
+1 row in set (0.00 sec)
+
+mysql> notee

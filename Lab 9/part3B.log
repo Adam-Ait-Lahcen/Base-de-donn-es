@@ -1,0 +1,58 @@
+mysql> SELECT quantityOnHand FROM Stocks
+    -> WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          25.00 |
++----------------+
+1 row in set (0.05 sec)
+
+mysql> START TRANSACTION;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> SELECT quantityOnHand FROM Stocks
+    -> WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          25.00 |
++----------------+
+1 row in set (0.00 sec)
+
+mysql> SELECT quantityOnHand FROM Stocks
+    -> WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          25.00 |
++----------------+
+1 row in set (0.00 sec)
+
+mysql> COMMIT;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> SELECT quantityOnHand FROM Stocks
+    -> WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          20.00 |
++----------------+
+1 row in set (0.00 sec)
+
+mysql> START TRANSACTION;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> SELECT resId, status FROM Reservation WHERE resId = 9 FOR UPDATE;
++-------+----------+
+| resId | status   |
++-------+----------+
+|     9 | Approved |
++-------+----------+
+1 row in set (39.34 sec)
+
+mysql> 
+mysql> ROLLBACK;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> notee
